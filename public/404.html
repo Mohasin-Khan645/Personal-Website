@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Mohasin Khan</title>
+    <script>
+      (function () {
+        var base = "/My_portfolio";
+        var path = location.pathname;
+        var rest = path.indexOf(base) === 0 ? path.slice(base.length) : path;
+        if (!rest.startsWith("/")) rest = "/" + rest;
+        sessionStorage.setItem("spa-redirect", rest + location.search + location.hash);
+        location.replace(base + "/");
+      })();
+    </script>
+  </head>
+  <body></body>
+</html>
