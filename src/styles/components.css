@@ -2,7 +2,7 @@
 .site-header {
   position: sticky;
   top: 0;
-  z-index: 100;
+  z-index: 1001;
   height: var(--nav-height);
   background: var(--header-bg);
   backdrop-filter: blur(8px);
@@ -159,13 +159,19 @@
   }
 
   .mobile-drawer {
-    display: block;
+    display: flex;
+    flex-direction: column;
     position: fixed;
-    inset: var(--nav-height) 0 0 0;
-    background: var(--bg);
+    top: var(--nav-height);
+    left: 0;
+    right: 0;
+    bottom: 0;
+    min-height: calc(100dvh - var(--nav-height));
+    background-color: var(--bg);
     border-top: 1px solid var(--border);
-    padding: 2rem clamp(1.25rem, 4vw, 3rem);
-    z-index: 95;
+    padding: 1.75rem clamp(1.25rem, 5vw, 2.5rem) 2.5rem;
+    z-index: 1000;
+    overflow-y: auto;
   }
 
   .mobile-drawer-list {
@@ -292,7 +298,8 @@
 }
 
 .hero-kicker-rule {
-  width: 84px;
+  flex: 0 1 84px;
+  min-width: 20px;
   height: 1px;
   background: var(--border-strong);
 }
@@ -305,13 +312,23 @@
 }
 
 .hero-left {
+  min-width: 0;
   padding-top: clamp(0.75rem, 2.5vw, 2rem);
 }
 
 .hero-right {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+}
+
+.hero-intro,
+.hero-actions,
+.hero-portrait-block,
+.hero-identity-meta {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .hero-portrait-block {
@@ -325,6 +342,7 @@
   position: relative;
   width: 280px;
   height: 350px;
+  max-width: 100%;
   border: 1px solid var(--border-strong);
   border-radius: 3px;
   overflow: hidden;
@@ -360,11 +378,15 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--text);
+  overflow-wrap: break-word;
 }
 
 .hero-identity-role {
   font-size: 0.85rem;
   color: var(--text-muted);
+  overflow-wrap: break-word;
+  white-space: normal;
+  line-height: 1.5;
 }
 
 .hero-title {
@@ -529,11 +551,19 @@
 
   .hero-portrait-block {
     order: 2;
+    width: 100%;
+    align-items: center;
+    text-align: center;
   }
 
   .hero-portrait-frame {
-    width: clamp(180px, 54vw, 230px);
-    height: clamp(225px, 68vw, 288px);
+    width: min(100%, 240px);
+    aspect-ratio: 4 / 5;
+    height: auto;
+  }
+
+  .hero-identity-meta {
+    align-items: center;
   }
 
   .hero-actions {

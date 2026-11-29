@@ -30,6 +30,11 @@ body {
   transition: background-color var(--t-theme), color var(--t-theme), border-color var(--t-theme);
 }
 
+body.menu-open {
+  overflow: hidden;
+  touch-action: none;
+}
+
 img,
 svg {
   display: block;

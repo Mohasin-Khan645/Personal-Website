@@ -111,12 +111,26 @@ export default function Navbar() {
   }, [pathname]);
 
   useEffect(() => {
+    document.body.classList.toggle("menu-open", open);
+    return () => {
+      document.body.classList.remove("menu-open");
+    };
+  }, [open]);
+
+  useEffect(() => {
     if (!open) return;
     const onKey = (e) => {
       if (e.key === "Escape") setOpen(false);
     };
+    const onResize = () => {
+      if (window.innerWidth >= 768) setOpen(false);
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", onResize);
+    };
   }, [open]);
 
   function toggleTheme() {
@@ -158,74 +172,77 @@ export default function Navbar() {
   const toggleLabel = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
 
   return (
-    <header className="site-header">
-      <div className="container nav-inner">
-        <Link to="/" className="nav-brand">
-          {site.short.toUpperCase()}
-        </Link>
+    <>
+      <header className="site-header">
+        <div className="container nav-inner">
+          <Link to="/" className="nav-brand">
+            {site.short.toUpperCase()}
+          </Link>
 
-        <nav className="nav-right" aria-label="Primary">
-          <ul className="nav-links">
-            {NAV_ITEMS.map((item) => {
-              const isRouteActive =
-                (item.route && pathname.startsWith(item.route)) ||
-                (item.hash === "work" && pathname.startsWith("/work"));
-              const isScrollActive = pathname === "/" && activeHash === item.hash;
-              const isActive = isRouteActive || isScrollActive;
-              return (
-                <li key={item.label}>
-                  <Link
-                    to={getTarget(item)}
-                    className={`nav-link ${isActive ? "is-active" : ""}`.trim()}
-                    aria-current={isRouteActive ? "page" : undefined}
-                    onClick={(e) => handleNavClick(e, item)}
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+          <nav className="nav-right" aria-label="Primary">
+            <ul className="nav-links">
+              {NAV_ITEMS.map((item) => {
+                const isRouteActive =
+                  (item.route && pathname.startsWith(item.route)) ||
+                  (item.hash === "work" && pathname.startsWith("/work"));
+                const isScrollActive = pathname === "/" && activeHash === item.hash;
+                const isActive = isRouteActive || isScrollActive;
+                return (
+                  <li key={item.label}>
+                    <Link
+                      to={getTarget(item)}
+                      className={`nav-link ${isActive ? "is-active" : ""}`.trim()}
+                      aria-current={isRouteActive ? "page" : undefined}
+                      onClick={(e) => handleNavClick(e, item)}
+                    >
+                      {item.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
 
-          <button
-            type="button"
-            className="theme-toggle"
-            onClick={toggleTheme}
-            aria-label={toggleLabel}
-            title={toggleLabel}
-          >
-            <ThemeIcon theme={theme} />
-          </button>
-        </nav>
+            <button
+              type="button"
+              className="theme-toggle"
+              onClick={toggleTheme}
+              aria-label={toggleLabel}
+              title={toggleLabel}
+            >
+              <ThemeIcon theme={theme} />
+            </button>
+          </nav>
 
-        <div className="nav-mobile-controls">
-          <button
-            type="button"
-            className="theme-toggle"
-            onClick={toggleTheme}
-            aria-label={toggleLabel}
-            title={toggleLabel}
-          >
-            <ThemeIcon theme={theme} />
-          </button>
+          <div className="nav-mobile-controls">
+            <button
+              type="button"
+              className="theme-toggle"
+              onClick={toggleTheme}
+              aria-label={toggleLabel}
+              title={toggleLabel}
+            >
+              <ThemeIcon theme={theme} />
+            </button>
 
-          <button
-            type="button"
-            className="nav-toggle"
-            aria-expanded={open}
-            aria-controls="mobile-nav-drawer"
-            onClick={() => setOpen((prev) => !prev)}
-          >
-            {open ? "CLOSE" : "MENU"}
-          </button>
+            <button
+              type="button"
+              className="nav-toggle"
+              aria-expanded={open}
+              aria-controls="mobile-nav-drawer"
+              onClick={() => setOpen((prev) => !prev)}
+            >
+              {open ? "CLOSE" : "MENU"}
+            </button>
+          </div>
         </div>
-      </div>
+      </header>
 
       {open && (
         <div
           id="mobile-nav-drawer"
           className="mobile-drawer"
           role="dialog"
+          aria-modal="true"
           aria-label="Mobile navigation"
         >
           <ul className="mobile-drawer-list">
@@ -248,6 +265,6 @@ export default function Navbar() {
           </div>
         </div>
       )}
-    </header>
+    </>
   );
 }
