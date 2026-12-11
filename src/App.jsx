@@ -7,6 +7,7 @@ import HomePage from "./pages/HomePage.jsx";
 import ProjectPage from "./pages/ProjectPage.jsx";
 import NotesIndexPage from "./pages/NotesIndexPage.jsx";
 import NotePage from "./pages/NotePage.jsx";
+import ResumePage from "./pages/ResumePage.jsx";
 
 function SpaRedirectHandler() {
   const navigate = useNavigate();
@@ -55,6 +56,7 @@ export default function App() {
           <Route path="/work/:slug" element={<ProjectPage />} />
           <Route path="/notes" element={<NotesIndexPage />} />
           <Route path="/notes/:slug" element={<NotePage />} />
+          <Route path="/resume" element={<ResumePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

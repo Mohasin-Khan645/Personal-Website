@@ -3,11 +3,12 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { site } from "../data/site.js";
 
 const NAV_ITEMS = [
-  { label: "ABOUT", hash: "about" },
-  { label: "WORK", hash: "work" },
-  { label: "FIELD NOTES", hash: "notes", route: "/notes" },
-  { label: "STACK", hash: "stack" },
-  { label: "CONTACT", hash: "contact" },
+  { label: "ABOUT", mobileLabel: "About", hash: "about" },
+  { label: "WORK", mobileLabel: "Work", hash: "work" },
+  { label: "ARCHITECTURE", mobileLabel: "Systems", hash: "architecture" },
+  { label: "FIELD NOTES", mobileLabel: "Notes", hash: "notes", route: "/notes" },
+  { label: "STACK", mobileLabel: "Stack", hash: "stack" },
+  { label: "CONTACT", mobileLabel: "Contact", hash: "contact" },
 ];
 
 function getInitialTheme() {
@@ -60,9 +61,74 @@ function ThemeIcon({ theme }) {
   );
 }
 
+function NavIcon({ hash }) {
+  const props = {
+    width: 16,
+    height: 16,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: "1.5",
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    "aria-hidden": true,
+  };
+
+  switch (hash) {
+    case "about":
+      return (
+        <svg {...props}>
+          <circle cx="12" cy="8" r="4" />
+          <path d="M5 20a7 7 0 0 1 14 0" />
+        </svg>
+      );
+    case "work":
+      return (
+        <svg {...props}>
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <path d="m8 10 3 3-3 3" />
+          <path d="M13 16h3" />
+        </svg>
+      );
+    case "architecture":
+      return (
+        <svg {...props}>
+          <rect x="9" y="3" width="6" height="5" rx="1" />
+          <rect x="3" y="16" width="6" height="5" rx="1" />
+          <rect x="15" y="16" width="6" height="5" rx="1" />
+          <path d="M12 8v4m0 0H6v4m6-4h6v4" />
+        </svg>
+      );
+    case "notes":
+      return (
+        <svg {...props}>
+          <path d="M6 3h10l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
+          <path d="M15 3v5h5" />
+          <path d="M8 12h8M8 16h6" />
+        </svg>
+      );
+    case "stack":
+      return (
+        <svg {...props}>
+          <path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z" />
+          <path d="m3 12 9 4.5 9-4.5" />
+          <path d="m3 16.5 9 4.5 9-4.5" />
+        </svg>
+      );
+    case "contact":
+      return (
+        <svg {...props}>
+          <rect x="3" y="5" width="18" height="14" rx="2" />
+          <path d="m3 7 9 6 9-6" />
+        </svg>
+      );
+    default:
+      return null;
+  }
+}
+
 export default function Navbar() {
-  const [open, setOpen] = useState(false);
-  const [activeHash, setActiveHash] = useState("about");
+  const [activeHash, setActiveHash] = useState("");
   const [theme, setTheme] = useState(getInitialTheme);
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -79,10 +145,6 @@ export default function Navbar() {
       metaTheme.setAttribute("content", theme === "light" ? "#F4F3EE" : "#0D0F0E");
     }
   }, [theme]);
-
-  useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
 
   useEffect(() => {
     if (pathname !== "/") {
@@ -110,29 +172,6 @@ export default function Navbar() {
     return () => observer.disconnect();
   }, [pathname]);
 
-  useEffect(() => {
-    document.body.classList.toggle("menu-open", open);
-    return () => {
-      document.body.classList.remove("menu-open");
-    };
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    const onResize = () => {
-      if (window.innerWidth >= 768) setOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("resize", onResize);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("resize", onResize);
-    };
-  }, [open]);
-
   function toggleTheme() {
     setTheme((prev) => (prev === "dark" ? "light" : "dark"));
   }
@@ -145,7 +184,6 @@ export default function Navbar() {
 
   function handleNavClick(e, item) {
     e.preventDefault();
-    setOpen(false);
 
     if (pathname === "/") {
       const el = document.getElementById(item.hash);
@@ -176,10 +214,11 @@ export default function Navbar() {
       <header className="site-header">
         <div className="container nav-inner">
           <Link to="/" className="nav-brand">
-            {site.short.toUpperCase()}
+            <span className="nav-brand-full">MOHASIN KHAN</span>
+            <span className="nav-brand-short">{site.short.toUpperCase()}</span>
           </Link>
 
-          <nav className="nav-right" aria-label="Primary">
+          <nav className="nav-center" aria-label="Primary">
             <ul className="nav-links">
               {NAV_ITEMS.map((item) => {
                 const isRouteActive =
@@ -201,22 +240,12 @@ export default function Navbar() {
                 );
               })}
             </ul>
-
-            <button
-              type="button"
-              className="theme-toggle"
-              onClick={toggleTheme}
-              aria-label={toggleLabel}
-              title={toggleLabel}
-            >
-              <ThemeIcon theme={theme} />
-            </button>
           </nav>
 
-          <div className="nav-mobile-controls">
+          <div className="nav-right-actions">
             <button
               type="button"
-              className="theme-toggle"
+              className="theme-toggle nav-desktop-toggle"
               onClick={toggleTheme}
               aria-label={toggleLabel}
               title={toggleLabel}
@@ -224,47 +253,46 @@ export default function Navbar() {
               <ThemeIcon theme={theme} />
             </button>
 
-            <button
-              type="button"
-              className="nav-toggle"
-              aria-expanded={open}
-              aria-controls="mobile-nav-drawer"
-              onClick={() => setOpen((prev) => !prev)}
-            >
-              {open ? "CLOSE" : "MENU"}
-            </button>
+            <div className="nav-mobile-controls">
+              <button
+                type="button"
+                className="theme-toggle"
+                onClick={toggleTheme}
+                aria-label={toggleLabel}
+                title={toggleLabel}
+              >
+                <ThemeIcon theme={theme} />
+              </button>
+            </div>
           </div>
         </div>
       </header>
 
-      {open && (
-        <div
-          id="mobile-nav-drawer"
-          className="mobile-drawer"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Mobile navigation"
-        >
-          <ul className="mobile-drawer-list">
-            {NAV_ITEMS.map((item) => (
-              <li key={item.label}>
+      <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
+        <ul className="mobile-bottom-list">
+          {NAV_ITEMS.map((item) => {
+            const isRouteActive =
+              (item.route && pathname.startsWith(item.route)) ||
+              (item.hash === "work" && pathname.startsWith("/work"));
+            const isScrollActive = pathname === "/" && activeHash === item.hash;
+            const isActive = isRouteActive || isScrollActive;
+            return (
+              <li key={item.label} className="mobile-bottom-item">
                 <Link
                   to={getTarget(item)}
-                  className="mobile-drawer-link"
+                  className={`mobile-bottom-link ${isActive ? "is-active" : ""}`.trim()}
+                  aria-label={item.label}
+                  aria-current={isRouteActive ? "page" : undefined}
                   onClick={(e) => handleNavClick(e, item)}
                 >
-                  <span>{item.label}</span>
-                  <span aria-hidden="true">→</span>
+                  <NavIcon hash={item.hash} />
+                  <span className="mobile-bottom-label">{item.mobileLabel}</span>
                 </Link>
               </li>
-            ))}
-          </ul>
-          <div className="mobile-drawer-status">
-            <span className="status-dot" aria-hidden="true" />
-            OPEN TO OPPORTUNITIES
-          </div>
-        </div>
-      )}
+            );
+          })}
+        </ul>
+      </nav>
     </>
   );
 }

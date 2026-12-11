@@ -228,6 +228,7 @@ export const otherProjects = [
     description:
       "Full-stack storefront with product catalog, cart, and order management backed by a REST API and relational database.",
     stack: ["HTML", "CSS", "JavaScript", "Django REST", "PostgreSQL"],
+    repo: "https://github.com/Mohasin-Khan645",
   },
   {
     n: "05",
@@ -235,6 +236,7 @@ export const otherProjects = [
     description:
       "Traffic analysis and anomaly detection web application built to inspect request patterns and flag abnormal spikes.",
     stack: ["Django", "MySQL"],
+    repo: "https://github.com/Mohasin-Khan645",
   },
 ];
 

@@ -5,16 +5,14 @@ export default function StackSection() {
   return (
     <section id="stack" className="section" aria-labelledby="stack-heading">
       <div className="container">
-        <div className="section-head">
-          <div className="section-kicker">
-            <span className="section-kicker-num">06</span>
-            <span>STACK</span>
-          </div>
-          <div>
-            <h2 id="stack-heading" className="section-title">
-              Tools I actually <span className="em-serif">use</span> to build and ship.
-            </h2>
-          </div>
+        <div className="doc-section-head">
+          <h2 id="stack-heading" className="panel-kicker">
+            TECH STACK &amp; TOOLS
+          </h2>
+          <p className="doc-section-sub">
+            Technologies and tools used across application development, cloud infrastructure, and
+            delivery automation.
+          </p>
         </div>
 
         <Reveal>

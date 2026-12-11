@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import CurrentlyBuildingCard from "../components/CurrentlyBuildingCard.jsx";
 import Reveal from "../components/Reveal.jsx";
 import { focus } from "../data/site.js";
@@ -25,6 +26,11 @@ export default function AboutFocusSection() {
                 <p className="about-text">
                   I learn primarily by building things that actually need to work.
                 </p>
+                <div style={{ marginTop: "0.5rem" }}>
+                  <Link to="/resume" className="text-link">
+                    VIEW RESUME →
+                  </Link>
+                </div>
               </div>
             </div>
 

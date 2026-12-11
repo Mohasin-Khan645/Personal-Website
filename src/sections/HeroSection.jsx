@@ -1,46 +1,45 @@
 import { Link } from "react-router-dom";
 import profilePhoto from "../assets/profile-photo.jpg";
+import { site } from "../data/site.js";
 
 export default function HeroSection() {
   return (
     <section className="hero" aria-labelledby="hero-heading">
-      <div className="hero-backdrop" aria-hidden="true">
-        <svg viewBox="0 0 1440 240" preserveAspectRatio="none">
-          <path
-            d="M0,240 L0,185 L180,150 L360,175 L540,115 L720,145 L910,75 L1090,130 L1270,95 L1440,140 L1440,240 Z"
-            fill="var(--ridge-1)"
-          />
-          <path
-            d="M0,240 L0,205 L240,180 L480,198 L710,152 L960,182 L1190,142 L1440,178 L1440,240 Z"
-            fill="var(--ridge-2)"
-          />
-        </svg>
-      </div>
-
-      <div className="container hero-inner">
+      <div className="container">
         <div className="hero-grid">
           <div className="hero-left">
             <div className="hero-intro">
               <div className="hero-kicker">
-                <span>Hi, I&apos;m Mohasin Khan</span>
+                <span>MOHASIN KHAN</span>
                 <span className="hero-kicker-rule" aria-hidden="true" />
               </div>
 
+              <p className="hero-role-line">FULL-STACK DEVELOPER · CLOUD · DEVOPS</p>
+
               <h1 id="hero-heading" className="hero-title">
-                BUILDING <span className="hero-title-muted">SOFTWARE.</span>
-                <br />
-                AUTOMATING <span className="em-serif-display">INFRASTRUCTURE.</span>
+                Building software and the{" "}
+                <span className="em-serif-display">infrastructure</span> behind it.
               </h1>
 
-              <p className="hero-sub">Full-Stack Development · Cloud · DevOps</p>
+              <p className="hero-sub">
+                Computer Science student building full-stack web applications, containerized
+                services, cloud infrastructure, and automated deployment pipelines designed for
+                real-world reliability.
+              </p>
             </div>
 
             <div className="hero-actions">
-              <a href="#work" className="btn-secondary">
-                Explore My Work →
+              <a href="#work" className="text-link">
+                Explore Work →
               </a>
-              <Link to="/notes" className="text-link">
-                Read Field Notes →
+              <a href={site.github} target="_blank" rel="noreferrer" className="text-link">
+                GitHub →
+              </a>
+              <a href={site.linkedin} target="_blank" rel="noreferrer" className="text-link">
+                LinkedIn →
+              </a>
+              <Link to="/resume" className="text-link">
+                Resume →
               </Link>
             </div>
           </div>

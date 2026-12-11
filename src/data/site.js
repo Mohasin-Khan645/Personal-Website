@@ -13,22 +13,6 @@ export const site = {
 
 export const stack = [
   {
-    label: "Languages",
-    items: ["Java", "Python", "C", "JavaScript", "TypeScript"],
-  },
-  {
-    label: "Frontend",
-    items: ["React", "HTML", "CSS"],
-  },
-  {
-    label: "Backend",
-    items: ["Node.js", "Express", "Django", "REST", "JWT"],
-  },
-  {
-    label: "Database",
-    items: ["MongoDB", "MySQL", "PostgreSQL"],
-  },
-  {
     label: "Cloud",
     items: [
       "AWS",
@@ -36,19 +20,44 @@ export const stack = [
       "S3",
       "IAM",
       "VPC",
-      "ECS",
-      "ECR",
-      "CloudWatch",
       "CloudFront",
       "Route 53",
-      "ACM",
+      "CloudWatch",
+      "ECS",
+      "ECR",
       "SSM",
       "CloudFormation",
+      "ACM",
     ],
   },
   {
-    label: "DevOps",
-    items: ["Docker", "Terraform", "Git", "GitHub", "GitHub Actions", "Linux", "CI/CD"],
+    label: "Infrastructure",
+    items: ["Terraform", "Docker", "Linux", "Git", "GitHub"],
+  },
+  {
+    label: "CI/CD",
+    items: [
+      "GitHub Actions",
+      "CI/CD pipelines",
+      "Automated testing",
+      "Deployment automation",
+    ],
+  },
+  {
+    label: "Backend",
+    items: ["Node.js", "Express", "Django", "REST APIs", "JWT"],
+  },
+  {
+    label: "Frontend",
+    items: ["React", "JavaScript", "TypeScript", "HTML", "CSS"],
+  },
+  {
+    label: "Database",
+    items: ["MongoDB", "MySQL", "PostgreSQL"],
+  },
+  {
+    label: "Languages",
+    items: ["Java", "Python", "C", "JavaScript", "TypeScript"],
   },
 ];
 

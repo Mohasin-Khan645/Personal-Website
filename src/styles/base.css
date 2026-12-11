@@ -17,6 +17,7 @@ html {
   scroll-behavior: smooth;
   scroll-padding-top: calc(var(--nav-height) + 24px);
   overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body {
@@ -27,12 +28,8 @@ body {
   background-color: var(--bg);
   color: var(--text);
   overflow-x: hidden;
+  overflow-x: clip;
   transition: background-color var(--t-theme), color var(--t-theme), border-color var(--t-theme);
-}
-
-body.menu-open {
-  overflow: hidden;
-  touch-action: none;
 }
 
 img,

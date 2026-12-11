@@ -1,24 +1,26 @@
 import { useEffect } from "react";
 import HeroSection from "../sections/HeroSection.jsx";
-import AboutFocusSection from "../sections/AboutFocusSection.jsx";
 import WorkSection from "../sections/WorkSection.jsx";
+import OtherWorkSection from "../sections/OtherWorkSection.jsx";
+import ArchitectureSection from "../sections/ArchitectureSection.jsx";
 import NotesSection from "../sections/NotesSection.jsx";
-import ProcessSection from "../sections/ProcessSection.jsx";
 import StackSection from "../sections/StackSection.jsx";
+import AboutSection from "../sections/AboutSection.jsx";
 import ContactSection from "../sections/ContactSection.jsx";
 
 export default function HomePage() {
   useEffect(() => {
-    document.title = "Mohasin Khan — Full-Stack Developer | Cloud & DevOps";
+    document.title = "Mohasin Khan — Full-Stack Developer · Cloud · DevOps";
   }, []);
 
   return (
     <>
       <HeroSection />
-      <AboutFocusSection />
+      <AboutSection />
       <WorkSection />
+      <OtherWorkSection />
+      <ArchitectureSection />
       <NotesSection />
-      <ProcessSection />
       <StackSection />
       <ContactSection />
     </>
