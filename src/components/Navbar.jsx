@@ -6,7 +6,7 @@ const NAV_ITEMS = [
   { label: "ABOUT", mobileLabel: "About", hash: "about" },
   { label: "WORK", mobileLabel: "Work", hash: "work" },
   { label: "ARCHITECTURE", mobileLabel: "Systems", hash: "architecture" },
-  { label: "FIELD NOTES", mobileLabel: "Notes", hash: "notes", route: "/notes" },
+  { label: "FIELD NOTES", mobileLabel: "Notes", hash: "notes", route: "/field-notes" },
   { label: "STACK", mobileLabel: "Stack", hash: "stack" },
   { label: "CONTACT", mobileLabel: "Contact", hash: "contact" },
 ];
@@ -178,7 +178,12 @@ export default function Navbar() {
 
   function getTarget(item) {
     if (pathname === "/") return `/#${item.hash}`;
-    if (item.route && pathname.startsWith("/notes")) return item.route;
+    if (
+      item.route &&
+      (pathname.startsWith("/field-notes") || pathname.startsWith("/notes"))
+    ) {
+      return item.route;
+    }
     return `/#${item.hash}`;
   }
 
@@ -195,8 +200,11 @@ export default function Navbar() {
       return;
     }
 
-    if (item.route && pathname.startsWith("/notes")) {
-      if (pathname === item.route) {
+    if (
+      item.route &&
+      (pathname.startsWith("/field-notes") || pathname.startsWith("/notes"))
+    ) {
+      if (pathname === item.route || pathname === "/notes") {
         window.scrollTo({ top: 0, behavior: "smooth" });
       } else {
         navigate(item.route);
@@ -222,7 +230,8 @@ export default function Navbar() {
             <ul className="nav-links">
               {NAV_ITEMS.map((item) => {
                 const isRouteActive =
-                  (item.route && pathname.startsWith(item.route)) ||
+                  (item.route &&
+                    (pathname.startsWith("/field-notes") || pathname.startsWith("/notes"))) ||
                   (item.hash === "work" && pathname.startsWith("/work"));
                 const isScrollActive = pathname === "/" && activeHash === item.hash;
                 const isActive = isRouteActive || isScrollActive;
@@ -272,7 +281,8 @@ export default function Navbar() {
         <ul className="mobile-bottom-list">
           {NAV_ITEMS.map((item) => {
             const isRouteActive =
-              (item.route && pathname.startsWith(item.route)) ||
+              (item.route &&
+                (pathname.startsWith("/field-notes") || pathname.startsWith("/notes"))) ||
               (item.hash === "work" && pathname.startsWith("/work"));
             const isScrollActive = pathname === "/" && activeHash === item.hash;
             const isActive = isRouteActive || isScrollActive;
