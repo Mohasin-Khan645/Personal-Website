@@ -3,8 +3,19 @@ import { Link, Navigate, useParams } from "react-router-dom";
 import ArticleView from "../components/ArticleView.jsx";
 import Figure from "../components/Figures.jsx";
 import { getNote, relatedNotes as staticRelatedNotes } from "../data/notes.js";
+import { site } from "../data/site.js";
 import { fetchPublishedPostBySlug, fetchPublishedPosts } from "../lib/postsApi.js";
 import { isSupabaseConfigured } from "../lib/supabase.js";
+
+const PAGE_METADATA_ATTRIBUTES = [
+  { selector: 'link[rel="canonical"]', attribute: "href" },
+  { selector: 'meta[name="description"]', attribute: "content" },
+  { selector: 'meta[property="og:title"]', attribute: "content" },
+  { selector: 'meta[property="og:description"]', attribute: "content" },
+  { selector: 'meta[property="og:url"]', attribute: "content" },
+  { selector: 'meta[name="twitter:title"]', attribute: "content" },
+  { selector: 'meta[name="twitter:description"]', attribute: "content" },
+];
 
 function updateMetaTag(selector, attrName, attrVal, content) {
   let el = document.querySelector(selector);
@@ -16,12 +27,57 @@ function updateMetaTag(selector, attrName, attrVal, content) {
   el.setAttribute("content", content);
 }
 
+function updateCanonicalUrl(url) {
+  let el = document.querySelector('link[rel="canonical"]');
+  if (!el) {
+    el = document.createElement("link");
+    el.setAttribute("rel", "canonical");
+    document.head.appendChild(el);
+  }
+  el.setAttribute("href", url);
+}
+
+function capturePageMetadata() {
+  return {
+    title: document.title,
+    attributes: PAGE_METADATA_ATTRIBUTES.map(({ selector, attribute }) => {
+      const element = document.querySelector(selector);
+      return {
+        selector,
+        attribute,
+        element,
+        value: element?.getAttribute(attribute) ?? null,
+      };
+    }),
+  };
+}
+
+function restorePageMetadata(snapshot) {
+  document.title = snapshot.title;
+
+  snapshot.attributes.forEach(({ selector, attribute, element, value }) => {
+    const currentElement = element || document.querySelector(selector);
+    if (!currentElement) return;
+    if (!element) {
+      currentElement.remove();
+    } else if (value === null) {
+      currentElement.removeAttribute(attribute);
+    } else {
+      currentElement.setAttribute(attribute, value);
+    }
+  });
+}
+
 export default function NotePage() {
   const { slug } = useParams();
   const [post, setPost] = useState(null);
   const [allPosts, setAllPosts] = useState([]);
   const [loading, setLoading] = useState(isSupabaseConfigured);
   const [notFound, setNotFound] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const staticNote = !isSupabaseConfigured ? getNote(slug) : null;
+  const currentPost = post?.slug === slug ? post : null;
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
@@ -29,52 +85,75 @@ export default function NotePage() {
     let active = true;
     setLoading(true);
     setNotFound(false);
+    setLoadError(false);
+    setPost(null);
+    setAllPosts([]);
 
-    Promise.all([fetchPublishedPostBySlug(slug), fetchPublishedPosts()])
-      .then(([found, list]) => {
+    fetchPublishedPostBySlug(slug)
+      .then((found) => {
         if (!active) return;
         if (!found) {
           setNotFound(true);
           setPost(null);
         } else {
           setPost(found);
-          setAllPosts(list);
         }
       })
       .catch(() => {
-        if (active) setNotFound(true);
+        if (active) {
+          setPost(null);
+          setLoadError(true);
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
       });
 
+    fetchPublishedPosts()
+      .then((list) => {
+        if (active) setAllPosts(list);
+      })
+      .catch(() => {
+        if (active) setAllPosts([]);
+      });
+
     return () => {
       active = false;
     };
-  }, [slug]);
+  }, [loadAttempt, slug]);
 
-  // Dynamic SEO metadata for published DB post
-  useEffect(() => {
-    if (!isSupabaseConfigured || !post) return;
-    const title = post.seo_title || `${post.title} — Field Notes · Mohasin Khan`;
-    const desc = post.seo_description || post.excerpt || "";
-    document.title = title;
-    if (desc) {
-      updateMetaTag('meta[name="description"]', "name", "description", desc);
-      updateMetaTag('meta[property="og:description"]', "property", "og:description", desc);
-      updateMetaTag('meta[name="twitter:description"]', "name", "twitter:description", desc);
-    }
-    updateMetaTag('meta[property="og:title"]', "property", "og:title", title);
-    updateMetaTag('meta[name="twitter:title"]', "name", "twitter:title", title);
-  }, [post]);
+  const articleTitle = currentPost
+    ? currentPost.seo_title || `${currentPost.title} — Field Notes · Mohasin Khan`
+    : staticNote
+      ? `${staticNote.title.join(" ")} — Field Notes · Mohasin Khan`
+      : "";
+  const articleDescription = currentPost
+    ? currentPost.seo_description || currentPost.excerpt || site.description
+    : staticNote?.intro || site.description;
+  const articleSlug = currentPost?.slug || staticNote?.slug;
+  const articleUrl = articleSlug
+    ? `${site.url.replace(/\/+$/, "")}/field-notes/${encodeURIComponent(articleSlug)}`
+    : "";
 
-  // Fallback for static pre-Supabase mode
-  const staticNote = !isSupabaseConfigured ? getNote(slug) : null;
   useEffect(() => {
-    if (staticNote) {
-      document.title = `${staticNote.title.join(" ")} — Field Notes · Mohasin Khan`;
+    const snapshot = capturePageMetadata();
+
+    if (articleUrl) {
+      document.title = articleTitle;
+      updateCanonicalUrl(articleUrl);
+      updateMetaTag('meta[property="og:url"]', "property", "og:url", articleUrl);
+      updateMetaTag('meta[property="og:title"]', "property", "og:title", articleTitle);
+      updateMetaTag('meta[name="twitter:title"]', "name", "twitter:title", articleTitle);
+
+      if (articleDescription) {
+        updateMetaTag('meta[name="description"]', "name", "description", articleDescription);
+        updateMetaTag('meta[property="og:description"]', "property", "og:description", articleDescription);
+        updateMetaTag('meta[name="twitter:description"]', "name", "twitter:description", articleDescription);
+      }
     }
-  }, [staticNote]);
+
+    return () => restorePageMetadata(snapshot);
+  }, [articleDescription, articleTitle, articleUrl]);
 
   if (isSupabaseConfigured) {
     if (loading) {
@@ -88,6 +167,27 @@ export default function NotePage() {
     }
 
     if (notFound || !post) {
+      if (loadError) {
+        return (
+          <div className="detail-page">
+            <div className="container">
+              <Link to="/field-notes" className="back-link">
+                ← Back to Field Notes
+              </Link>
+              <h1 className="detail-title">Article could not be loaded</h1>
+              <p className="detail-lede">Check your connection and try again.</p>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => setLoadAttempt((attempt) => attempt + 1)}
+              >
+                Retry
+              </button>
+            </div>
+          </div>
+        );
+      }
+
       return (
         <div className="detail-page">
           <div className="container">
@@ -124,12 +224,13 @@ export default function NotePage() {
       },
       ...(post.cover_image ? { image: post.cover_image } : {}),
     };
+    const safeJsonLd = JSON.stringify(jsonLd).replace(/</g, "\\u003c");
 
     return (
       <>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: safeJsonLd }}
         />
         <ArticleView
           post={post}

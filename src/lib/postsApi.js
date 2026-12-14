@@ -7,7 +7,13 @@ const LIST_COLUMNS =
 const FULL_COLUMNS = `${LIST_COLUMNS}, content, seo_title, seo_description`;
 
 const ALLOWED_IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
+const IMAGE_EXTENSION_BY_TYPE = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/webp": "webp",
+};
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MEDIA_LIST_PAGE_SIZE = 100;
 
 function requireClient() {
   if (!isSupabaseConfigured || !supabase) {
@@ -117,43 +123,137 @@ function sanitizePostPayload(input) {
   };
 }
 
-export async function createPost(input) {
-  const client = requireClient();
-  const payload = sanitizePostPayload(input);
-  const { data, error } = await client
-    .from("posts")
-    .insert(payload)
-    .select(FULL_COLUMNS)
-    .single();
-
-  if (error) throw error;
-  return data;
+function stableJson(value) {
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
+  if (value && typeof value === "object") {
+    return `{${Object.keys(value)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${stableJson(value[key])}`)
+      .join(",")}}`;
+  }
+  return JSON.stringify(value);
 }
 
-export async function updatePost(id, input) {
+function matchesCreatePayload(existing, payload) {
+  return Object.entries(payload).every(([key, expected]) => {
+    const actual = existing[key];
+    if (key === "published_at" && expected && actual) {
+      const expectedTime = Date.parse(expected);
+      const actualTime = Date.parse(actual);
+      return Number.isFinite(expectedTime) && expectedTime === actualTime;
+    }
+    if (expected && typeof expected === "object") {
+      return stableJson(expected) === stableJson(actual);
+    }
+    return expected === actual;
+  });
+}
+
+export async function createPost(input, idempotencyId) {
   const client = requireClient();
+  if (idempotencyId && input?.status === "PUBLISHED" && !input.published_at) {
+    throw new Error("A stable publication timestamp is required for a recoverable published article create.");
+  }
   const payload = sanitizePostPayload(input);
-  const { data, error } = await client
+  if (idempotencyId) payload.id = idempotencyId;
+
+  try {
+    const { data, error } = await client
+      .from("posts")
+      .insert(payload)
+      .select(FULL_COLUMNS)
+      .single();
+
+    if (error) throw error;
+    if (!data?.id) throw new Error("Article creation returned no article ID.");
+    return data;
+  } catch (createError) {
+    if (!idempotencyId) throw createError;
+
+    // A request can commit on the server and lose its response. Treat a row
+    // with the same ID as this create only when its saved payload matches the
+    // exact payload that was sent. Never overwrite a competing tab's version.
+    let existing;
+    try {
+      const { data, error } = await client
+        .from("posts")
+        .select(FULL_COLUMNS)
+        .eq("id", idempotencyId)
+        .maybeSingle();
+      if (error) throw error;
+      existing = data;
+    } catch {
+      throw new Error(
+        "The create result is ambiguous and the article could not be verified. No update was applied; the local draft and retry ID are retained. Retry when the server is available."
+      );
+    }
+
+    if (existing?.id === idempotencyId) {
+      if (matchesCreatePayload(existing, payload)) return existing;
+      const conflict = new Error(
+        "An article already exists for this create ID with different content. No update was applied; the local recovery copy is retained for conflict resolution."
+      );
+      conflict.code = "CREATE_RECOVERY_CONFLICT";
+      throw conflict;
+    }
+    throw createError;
+  }
+}
+
+export async function updatePost(id, input, { expectedUpdatedAt } = {}) {
+  const client = requireClient();
+  if (typeof expectedUpdatedAt !== "string" || !expectedUpdatedAt) {
+    throw new Error("A verified server timestamp is required before updating an article.");
+  }
+  const payload = sanitizePostPayload(input);
+  let query = client
     .from("posts")
     .update(payload)
     .eq("id", id)
-    .select(FULL_COLUMNS)
-    .single();
+    .eq("updated_at", expectedUpdatedAt);
 
-  if (error) throw error;
+  const { data, error } = await query.select(FULL_COLUMNS).single();
+
+  if (error) {
+    if (error.code === "PGRST116") {
+      throw new Error(
+        "The article changed on the server while you were editing. No update was applied. Reload the article to review the newer version; your local recovery copy is retained."
+      );
+    }
+    throw error;
+  }
   return data;
 }
 
-export async function deletePost(id) {
+export async function deletePost(id, { expectedUpdatedAt } = {}) {
   const client = requireClient();
-  const { error } = await client.from("posts").delete().eq("id", id);
+  if (typeof expectedUpdatedAt !== "string" || !expectedUpdatedAt) {
+    throw new Error("A verified server timestamp is required before deleting an article.");
+  }
+  const { data, error } = await client
+    .from("posts")
+    .delete()
+    .eq("id", id)
+    .eq("updated_at", expectedUpdatedAt)
+    .select("id")
+    .maybeSingle();
   if (error) throw error;
+  if (!data) {
+    const conflict = new Error(
+      "The article changed, no longer exists, or could not be deleted with the current permissions. Reload the article list before trying again."
+    );
+    conflict.code = "POST_DELETE_CONFLICT";
+    throw conflict;
+  }
 }
 
 export function validateMediaFile(file) {
   if (!file) throw new Error("Please select an image file.");
   if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
     throw new Error("Unsupported image type. Use PNG, JPG, JPEG, or WebP.");
+  }
+  if (file.size <= 0) {
+    throw new Error("The selected image file is empty.");
   }
   if (file.size > MAX_IMAGE_BYTES) {
     throw new Error("Image exceeds the 5 MB file size limit.");
@@ -164,7 +264,7 @@ export async function uploadMediaFile(file) {
   validateMediaFile(file);
   const client = requireClient();
 
-  const ext = file.name.split(".").pop()?.toLowerCase() || "png";
+  const ext = IMAGE_EXTENSION_BY_TYPE[file.type];
   const baseName = file.name
     .replace(/\.[^.]+$/, "")
     .toLowerCase()
@@ -197,15 +297,30 @@ export async function uploadMediaFile(file) {
 export async function listMediaFiles() {
   const client = requireClient();
 
-  async function walk(prefix = "") {
-    const { data, error } = await client.storage.from(MEDIA_BUCKET).list(prefix, {
-      limit: 100,
-      sortBy: { column: "created_at", order: "desc" },
-    });
-    if (error) throw error;
+  async function listFolderEntries(prefix) {
+    const entries = [];
+    let offset = 0;
 
+    while (true) {
+      const { data, error } = await client.storage.from(MEDIA_BUCKET).list(prefix, {
+        limit: MEDIA_LIST_PAGE_SIZE,
+        offset,
+        sortBy: { column: "created_at", order: "desc" },
+      });
+      if (error) throw error;
+
+      const page = data || [];
+      entries.push(...page);
+      if (page.length < MEDIA_LIST_PAGE_SIZE) break;
+      offset += page.length;
+    }
+
+    return entries;
+  }
+
+  async function walk(prefix = "") {
     const files = [];
-    for (const item of data || []) {
+    for (const item of await listFolderEntries(prefix)) {
       const fullPath = prefix ? `${prefix}/${item.name}` : item.name;
       if (item.id === null) {
         const nested = await walk(fullPath);
@@ -227,10 +342,4 @@ export async function listMediaFiles() {
 
   const all = await walk("");
   return all.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-}
-
-export async function deleteMediaFile(path) {
-  const client = requireClient();
-  const { error } = await client.storage.from(MEDIA_BUCKET).remove([path]);
-  if (error) throw error;
 }

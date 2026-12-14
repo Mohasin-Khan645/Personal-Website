@@ -25,7 +25,7 @@ export default function AdminSettingsPage() {
           <div className="stack-list">
             <div className="stack-row">
               <span className="stack-label">Supabase</span>
-              <span>{isConfigured ? "Connected" : "Missing env vars"}</span>
+              <span>{isConfigured ? "Configuration present" : "Missing env vars"}</span>
             </div>
             <div className="stack-row">
               <span className="stack-label">Admin Email</span>

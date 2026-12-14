@@ -1,8 +1,6 @@
 import { Fragment, useState } from "react";
-import { common, createLowlight } from "lowlight";
-import { slugify } from "./tiptapUtils.js";
-
-const lowlight = createLowlight(common);
+import { sanitizeArticleUrl, slugify } from "./tiptapUtils.js";
+import { lowlight } from "./lowlight.js";
 
 function collectText(node) {
   if (!node) return "";
@@ -84,9 +82,14 @@ function renderMarks(textNode, key) {
       content = <u>{content}</u>;
     } else if (mark.type === "strike") {
       content = <s>{content}</s>;
-    } else if (mark.type === "link" && mark.attrs?.href) {
+    } else if (mark.type === "link" && sanitizeArticleUrl(mark.attrs?.href)) {
       content = (
-        <a href={mark.attrs.href} target="_blank" rel="noopener noreferrer" className="article-link">
+        <a
+          href={sanitizeArticleUrl(mark.attrs.href)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="article-link"
+        >
           {content}
         </a>
       );
@@ -169,7 +172,7 @@ export default function TiptapRenderer({ doc }) {
           />
         );
       case "image": {
-        const src = node.attrs?.src;
+        const src = sanitizeArticleUrl(node.attrs?.src, { image: true });
         if (!src) return null;
         const alt = node.attrs?.alt || "";
         const caption = node.attrs?.title || "";

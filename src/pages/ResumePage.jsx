@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { site } from "../data/site.js";
+import { applyPageMetadata } from "../lib/pageMetadata.js";
 
 const RESUME_SKILLS = [
   { label: "Programming", items: "Python, JavaScript, TypeScript, Java, C" },
@@ -80,7 +81,12 @@ const CERTIFICATIONS = [
 
 export default function ResumePage() {
   useEffect(() => {
-    document.title = "Resume — Mohammad Mohasin Khan";
+    return applyPageMetadata({
+      title: "Resume — Mohammad Mohasin Khan",
+      description:
+        "Professional summary, skills, projects, education, and certifications for Mohammad Mohasin Khan.",
+      url: `${site.url.replace(/\/+$/, "")}/resume`,
+    });
   }, []);
 
   return (

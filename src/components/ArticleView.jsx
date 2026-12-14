@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import TiptapRenderer from "../lib/tiptapRenderer.jsx";
-import { extractHeadings } from "../lib/tiptapUtils.js";
+import { extractHeadings, sanitizeArticleUrl } from "../lib/tiptapUtils.js";
 
 function formatDate(iso) {
   if (!iso) return "Draft";
@@ -27,6 +27,7 @@ export default function ArticleView({
 
   const headings = extractHeadings(post.content);
   const tags = Array.isArray(post.tags) ? post.tags : [];
+  const coverImage = sanitizeArticleUrl(post.cover_image, { image: true });
 
   return (
     <article className="detail-page">
@@ -59,9 +60,9 @@ export default function ArticleView({
           )}
         </header>
 
-        {post.cover_image && (
+        {coverImage && (
           <figure className="article-cover">
-            <img src={post.cover_image} alt={post.title || "Article cover"} loading="lazy" />
+            <img src={coverImage} alt={post.title || "Article cover"} loading="lazy" />
           </figure>
         )}
 

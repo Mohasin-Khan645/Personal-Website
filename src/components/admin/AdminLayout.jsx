@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext.jsx";
 
@@ -14,6 +14,9 @@ const ADMIN_LINKS = [
 export default function AdminLayout() {
   const { user, signOut } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
+  const logoutInProgressRef = useRef(false);
   const { pathname } = useLocation();
   const navigate = useNavigate();
 
@@ -22,8 +25,22 @@ export default function AdminLayout() {
   }, [pathname]);
 
   async function handleLogout() {
-    await signOut();
-    navigate("/admin/login", { replace: true });
+    if (logoutInProgressRef.current) return;
+    logoutInProgressRef.current = true;
+    setLoggingOut(true);
+    setLogoutError("");
+    try {
+      const result = await signOut();
+      if (!result?.signedOut) {
+        throw new Error("Logout could not be verified. Please try again.");
+      }
+      navigate("/admin/login", { replace: true });
+    } catch (err) {
+      setLogoutError(err?.message || "Logout failed. Please try again.");
+    } finally {
+      logoutInProgressRef.current = false;
+      setLoggingOut(false);
+    }
   }
 
   return (
@@ -75,13 +92,18 @@ export default function AdminLayout() {
             <div className="admin-user-email" title={user?.email || ""}>
               {user?.email || "Administrator"}
             </div>
-            <button type="button" className="admin-logout-btn" onClick={handleLogout}>
-              Logout →
+            <button type="button" className="admin-logout-btn" disabled={loggingOut} onClick={handleLogout}>
+              {loggingOut ? "Logging out..." : "Logout →"}
             </button>
           </div>
         </aside>
 
         <main className="admin-main">
+          {logoutError && (
+            <div className="form-feedback is-error" role="alert">
+              {logoutError}
+            </div>
+          )}
           <Outlet />
         </main>
       </div>

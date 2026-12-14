@@ -2,7 +2,7 @@ export const site = {
   name: "Mohammad Mohasin Khan",
   short: "Mohasin",
   role: "Aspiring Cloud & DevOps Engineer | Full-Stack Developer",
-  url: "https://mohasin-khan645.github.io/My_portfolio/",
+  url: "https://mohasinkhan.com.np",
   github: "https://github.com/Mohasin-Khan645",
   linkedin: "https://linkedin.com/in/mohasin-khan-086a66301",
   email: "mohasinkhan9825@gmail.com",

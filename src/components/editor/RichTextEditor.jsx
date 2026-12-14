@@ -7,10 +7,9 @@ import Image from "@tiptap/extension-image";
 import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import Placeholder from "@tiptap/extension-placeholder";
-import { common, createLowlight } from "lowlight";
+import { sanitizeArticleUrl } from "../../lib/tiptapUtils.js";
+import { lowlight } from "../../lib/lowlight.js";
 import MediaPickerModal from "../admin/MediaPickerModal.jsx";
-
-const lowlight = createLowlight(common);
 
 const CODE_LANGUAGES = [
   { value: "", label: "Plain text" },
@@ -41,6 +40,7 @@ export default function RichTextEditor({ value, onChange }) {
       Link.configure({
         openOnClick: false,
         autolink: true,
+        isAllowedUri: (url) => Boolean(sanitizeArticleUrl(url)),
         HTMLAttributes: {
           rel: "noopener noreferrer",
           target: "_blank",

@@ -4,6 +4,13 @@ import { notes as staticNotes } from "../data/notes.js";
 import { mergeCategories } from "../lib/categories.js";
 import { fetchPublishedPosts } from "../lib/postsApi.js";
 import { isSupabaseConfigured } from "../lib/supabase.js";
+import { sanitizeArticleUrl } from "../lib/tiptapUtils.js";
+import { site } from "../data/site.js";
+import { applyPageMetadata } from "../lib/pageMetadata.js";
+
+const NOTES_INDEX_URL = `${site.url.replace(/\/+$/, "")}/field-notes`;
+const NOTES_DESCRIPTION =
+  "Technical write-ups on cloud infrastructure, deployment pipelines, containers, troubleshooting, and lessons learned.";
 
 function formatShortDate(iso) {
   if (!iso) return "";
@@ -26,7 +33,6 @@ export default function NotesIndexPage() {
   const [category, setCategory] = useState("ALL");
 
   useEffect(() => {
-    document.title = "Field Notes — Mohasin Khan";
     if (!isSupabaseConfigured) return;
 
     let active = true;
@@ -34,8 +40,8 @@ export default function NotesIndexPage() {
       .then((data) => {
         if (active) setPosts(data);
       })
-      .catch((err) => {
-        if (active) setError(err?.message || "Failed to load field notes.");
+      .catch(() => {
+        if (active) setError("Field notes could not be loaded. Please try again later.");
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -44,6 +50,14 @@ export default function NotesIndexPage() {
     return () => {
       active = false;
     };
+  }, []);
+
+  useEffect(() => {
+    return applyPageMetadata({
+      title: "Field Notes — Mohasin Khan",
+      description: NOTES_DESCRIPTION,
+      url: NOTES_INDEX_URL,
+    });
   }, []);
 
   const categories = useMemo(() => {
@@ -140,9 +154,9 @@ export default function NotesIndexPage() {
                 <Link key={post.id} to={`/field-notes/${post.slug}`} className="note-row">
                   <span className="note-row-num">{String(idx + 1).padStart(3, "0")}</span>
                   <div className="note-row-title-col">
-                    {post.cover_image && (
+                    {sanitizeArticleUrl(post.cover_image, { image: true }) && (
                       <img
-                        src={post.cover_image}
+                        src={sanitizeArticleUrl(post.cover_image, { image: true })}
                         alt=""
                         className="note-row-thumb"
                         loading="lazy"

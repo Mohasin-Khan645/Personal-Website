@@ -12,6 +12,34 @@ export function isValidSlug(slug = "") {
   return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
 }
 
+const ARTICLE_LINK_PROTOCOLS = new Set([
+  "http:",
+  "https:",
+  "ftp:",
+  "ftps:",
+  "mailto:",
+  "tel:",
+  "callto:",
+  "sms:",
+  "cid:",
+  "xmpp:",
+]);
+
+export function sanitizeArticleUrl(value, { image = false } = {}) {
+  if (typeof value !== "string" || !value.trim()) return "";
+
+  const href = value.trim();
+  try {
+    const parsed = new URL(href, "https://field-notes.invalid/");
+    const allowed = image
+      ? parsed.protocol === "http:" || parsed.protocol === "https:"
+      : ARTICLE_LINK_PROTOCOLS.has(parsed.protocol);
+    return allowed ? href : "";
+  } catch {
+    return "";
+  }
+}
+
 function collectText(node) {
   if (!node) return "";
   if (typeof node.text === "string") return node.text;

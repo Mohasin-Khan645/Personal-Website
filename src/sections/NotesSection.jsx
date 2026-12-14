@@ -31,8 +31,8 @@ export default function NotesSection() {
       .then((data) => {
         if (active) setPosts(data);
       })
-      .catch((err) => {
-        if (active) setError(err?.message || "Could not load field notes.");
+      .catch(() => {
+        if (active) setError("Field notes could not be loaded.");
       })
       .finally(() => {
         if (active) setLoading(false);

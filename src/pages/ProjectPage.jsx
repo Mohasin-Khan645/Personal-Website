@@ -3,15 +3,20 @@ import { Link, Navigate, useParams } from "react-router-dom";
 import Figure from "../components/Figures.jsx";
 import { getProject } from "../data/projects.js";
 import { getNote } from "../data/notes.js";
+import { site } from "../data/site.js";
+import { applyPageMetadata } from "../lib/pageMetadata.js";
 
 export default function ProjectPage() {
   const { slug } = useParams();
   const project = getProject(slug);
 
   useEffect(() => {
-    if (project) {
-      document.title = `${project.title} — Mohasin Khan`;
-    }
+    if (!project) return;
+    return applyPageMetadata({
+      title: `${project.title} — Mohasin Khan`,
+      description: project.lede,
+      url: `${site.url.replace(/\/+$/, "")}/work/${encodeURIComponent(project.slug)}`,
+    });
   }, [project]);
 
   if (!project) {

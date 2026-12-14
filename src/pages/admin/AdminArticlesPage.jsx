@@ -72,7 +72,7 @@ export default function AdminArticlesPage() {
         status: nextStatus,
         published_at:
           nextStatus === "PUBLISHED" ? full.published_at || new Date().toISOString() : full.published_at,
-      });
+      }, { expectedUpdatedAt: full.updated_at });
       setPosts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
     } catch (err) {
       setError(err?.message || "Failed to update article status.");
@@ -89,7 +89,7 @@ export default function AdminArticlesPage() {
     setBusyId(post.id);
     setError("");
     try {
-      await deletePost(post.id);
+      await deletePost(post.id, { expectedUpdatedAt: post.updated_at });
       setPosts((prev) => prev.filter((p) => p.id !== post.id));
     } catch (err) {
       setError(err?.message || "Failed to delete article.");

@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://mohasin-khan645.github.io/My_portfolio/sitemap.xml
+Sitemap: https://mohasinkhan.com.np/sitemap.xml

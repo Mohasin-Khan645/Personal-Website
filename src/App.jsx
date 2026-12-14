@@ -1,15 +1,23 @@
 import { Suspense, lazy, useEffect } from "react";
-import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useParams,
+} from "react-router-dom";
 import { routerBasename } from "./data/site.js";
 import { AuthProvider } from "./contexts/AuthContext.jsx";
+import AppErrorBoundary from "./components/AppErrorBoundary.jsx";
 import Navbar from "./components/Navbar.jsx";
 import Footer from "./components/Footer.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import HomePage from "./pages/HomePage.jsx";
-import ProjectPage from "./pages/ProjectPage.jsx";
-import NotesIndexPage from "./pages/NotesIndexPage.jsx";
-import ResumePage from "./pages/ResumePage.jsx";
 
+const ProjectPage = lazy(() => import("./pages/ProjectPage.jsx"));
+const NotesIndexPage = lazy(() => import("./pages/NotesIndexPage.jsx"));
+const ResumePage = lazy(() => import("./pages/ResumePage.jsx"));
 const NotePage = lazy(() => import("./pages/NotePage.jsx"));
 const AdminLayout = lazy(() => import("./components/admin/AdminLayout.jsx"));
 const AdminLoginPage = lazy(() => import("./pages/admin/AdminLoginPage.jsx"));
@@ -20,6 +28,11 @@ const AdminCategoriesPage = lazy(() => import("./pages/admin/AdminCategoriesPage
 const AdminMediaPage = lazy(() => import("./pages/admin/AdminMediaPage.jsx"));
 const AdminSettingsPage = lazy(() => import("./pages/admin/AdminSettingsPage.jsx"));
 
+function AdminEditorRoute() {
+  const { id } = useParams();
+  return <AdminEditorPage key={id || "new"} />;
+}
+
 function RouteFallback() {
   return (
     <div className="detail-page">
@@ -28,20 +41,6 @@ function RouteFallback() {
       </div>
     </div>
   );
-}
-
-function SpaRedirectHandler() {
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    const saved = sessionStorage.getItem("spa-redirect");
-    if (saved) {
-      sessionStorage.removeItem("spa-redirect");
-      navigate(saved, { replace: true });
-    }
-  }, [navigate]);
-
-  return null;
 }
 
 function ScrollManager() {
@@ -75,8 +74,8 @@ function AppShell() {
             <Route path="/admin" element={<AdminLayout />}>
               <Route index element={<AdminOverviewPage />} />
               <Route path="articles" element={<AdminArticlesPage />} />
-              <Route path="articles/new" element={<AdminEditorPage />} />
-              <Route path="articles/:id" element={<AdminEditorPage />} />
+              <Route path="articles/new" element={<AdminEditorRoute />} />
+              <Route path="articles/:id" element={<AdminEditorRoute />} />
               <Route path="categories" element={<AdminCategoriesPage />} />
               <Route path="media" element={<AdminMediaPage />} />
               <Route path="settings" element={<AdminSettingsPage />} />
@@ -115,12 +114,13 @@ function AppShell() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter basename={routerBasename()}>
-        <SpaRedirectHandler />
-        <ScrollManager />
-        <AppShell />
-      </BrowserRouter>
-    </AuthProvider>
+    <AppErrorBoundary>
+      <AuthProvider>
+        <BrowserRouter basename={routerBasename()}>
+          <ScrollManager />
+          <AppShell />
+        </BrowserRouter>
+      </AuthProvider>
+    </AppErrorBoundary>
   );
 }

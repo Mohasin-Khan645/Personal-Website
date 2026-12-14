@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { isSupabaseConfigured, supabase } from "../lib/supabase.js";
 
 const AuthContext = createContext(null);
@@ -7,6 +7,7 @@ export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(isSupabaseConfigured);
   const [authError, setAuthError] = useState("");
+  const signOutPromiseRef = useRef(null);
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) {
@@ -67,10 +68,70 @@ export function AuthProvider({ children }) {
     return data.session;
   }
 
-  async function signOut() {
-    if (!isSupabaseConfigured || !supabase) return;
-    await supabase.auth.signOut();
-    setSession(null);
+  function signOut() {
+    if (signOutPromiseRef.current) return signOutPromiseRef.current;
+
+    const signOutOperation = (async () => {
+      if (!isSupabaseConfigured || !supabase) {
+        setSession(null);
+        return { signedOut: true, signOutError: null };
+      }
+
+      setAuthError("");
+
+      let signOutError = null;
+      try {
+        // Local scope clears this browser's session and asks Supabase to revoke
+        // its refresh token. Already-issued access tokens can remain valid until expiry.
+        const { error } = await supabase.auth.signOut({ scope: "local" });
+        signOutError = error || null;
+      } catch (err) {
+        signOutError = err;
+      }
+
+      let localSession;
+      try {
+        const { data, error } = await supabase.auth.getSession();
+        if (error) throw error;
+        localSession = data?.session || null;
+      } catch (err) {
+        const message =
+          err?.message ||
+          "Could not verify that this browser session was cleared. Please retry logout.";
+        setAuthError(message);
+        throw new Error(message);
+      }
+
+      // Trust the SDK's local session storage, not the signOut response alone.
+      setSession(localSession);
+      if (localSession) {
+        const message =
+          "Logout could not clear the local session. Protected pages remain available; please retry logout.";
+        setAuthError(message);
+        throw new Error(message);
+      }
+
+      if (signOutError) {
+        const message =
+          "You are signed out in this browser, but Supabase returned an error during sign-out. Server-side refresh-token revocation may not have completed; already-issued access tokens may remain valid until expiry.";
+        setAuthError(message);
+        return { signedOut: true, signOutError };
+      }
+
+      setAuthError("");
+      return { signedOut: true, signOutError: null };
+    })();
+
+    signOutPromiseRef.current = signOutOperation;
+    void signOutOperation.then(
+      () => {
+        if (signOutPromiseRef.current === signOutOperation) signOutPromiseRef.current = null;
+      },
+      () => {
+        if (signOutPromiseRef.current === signOutOperation) signOutPromiseRef.current = null;
+      }
+    );
+    return signOutOperation;
   }
 
   return (

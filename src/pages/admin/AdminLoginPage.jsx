@@ -56,9 +56,8 @@ export default function AdminLoginPage() {
             <p className="admin-setup-title">Supabase configuration required</p>
             <p className="muted" style={{ fontSize: "0.88rem", lineHeight: 1.55 }}>
               Add <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> to your{" "}
-              <code>.env</code> and Netlify environment variables, run{" "}
-              <code>supabase/migrations/001_field_notes_cms.sql</code>, and create your admin
-              account in Supabase Auth.
+              <code>.env</code> and Cloudflare Pages environment variables. Ensure the Supabase CMS
+              schema is configured and create your administrator account in Supabase Auth.
             </p>
           </div>
         ) : (

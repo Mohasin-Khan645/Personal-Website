@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { deleteMediaFile, listMediaFiles, uploadMediaFile } from "../../lib/postsApi.js";
+import { listMediaFiles, uploadMediaFile } from "../../lib/postsApi.js";
 
 function formatSize(bytes) {
   if (!bytes) return "";
@@ -49,25 +49,16 @@ export default function AdminMediaPage() {
     }
   }
 
-  async function handleDelete(item) {
-    const ok = window.confirm(`Delete "${item.name}" from storage?`);
-    if (!ok) return;
-    setError("");
-    try {
-      await deleteMediaFile(item.path);
-      setFiles((prev) => prev.filter((f) => f.path !== item.path));
-    } catch (err) {
-      setError(err?.message || "Failed to delete file.");
-    }
-  }
-
   async function handleCopy(item) {
+    setError("");
     try {
       await navigator.clipboard.writeText(item.publicUrl);
       setCopiedPath(item.path);
       setTimeout(() => setCopiedPath(""), 1800);
     } catch {
-      // Ignore clipboard failure
+      setError(
+        "The URL could not be copied because clipboard access was denied. Allow clipboard access and retry, or right-click the image to copy its address."
+      );
     }
   }
 
@@ -91,6 +82,10 @@ export default function AdminMediaPage() {
             disabled={uploading}
           />
         </label>
+      </div>
+
+      <div className="form-feedback" role="status">
+        Media deletion is temporarily unavailable. Uploading, browsing, and using existing media still work.
       </div>
 
       {error && (
@@ -123,13 +118,6 @@ export default function AdminMediaPage() {
               <div className="admin-media-actions">
                 <button type="button" className="rte-btn" onClick={() => handleCopy(item)}>
                   {copiedPath === item.path ? "Copied" : "Copy URL"}
-                </button>
-                <button
-                  type="button"
-                  className="rte-btn is-danger"
-                  onClick={() => handleDelete(item)}
-                >
-                  Delete
                 </button>
               </div>
             </div>
